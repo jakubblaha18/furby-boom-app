@@ -15,6 +15,22 @@
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
+  <!-- Thematic Loading Splash Screen -->
+  <div id="loadingOverlay" class="loading-overlay">
+    <img src="./assets/splash_bg.jpg" alt="Furby Fun" class="loading-bg" />
+    <div class="loading-hud">
+      <div class="loading-label">
+        <span>✨ Načítám Furby svět…</span>
+        <span id="loadingPct">0%</span>
+      </div>
+      <div class="loading-track">
+        <div id="loadingFill" class="loading-fill">
+          <span class="loading-sparkle">⭐</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Smooth Intro Video Splash -->
   <div id="introOverlay" class="intro-overlay">
     <video id="introVideo" src="./assets/intro.mp4" playsinline preload="auto"></video>

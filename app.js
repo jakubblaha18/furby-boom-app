@@ -2178,15 +2178,19 @@ resetXray();
 })();
 
 // ==========================================
-// Smooth Intro Video Splash (Cross-Dissolve)
+// Thematic Loading Screen -> Smooth Intro Video
 // ==========================================
 (() => {
+  const loadingOverlay = document.getElementById('loadingOverlay');
+  const loadingFill = document.getElementById('loadingFill');
+  const loadingPct = document.getElementById('loadingPct');
   const overlay = document.getElementById('introOverlay');
   const video = document.getElementById('introVideo');
   const unmuteBtn = document.getElementById('unmuteIntroBtn');
   if (!overlay || !video) return;
 
   let finished = false;
+  let introStarted = false;
   let fallbackTimer = null;
 
   function finishIntro() {
@@ -2203,6 +2207,27 @@ resetXray();
   function unmuteIntro() {
     video.muted = false;
     if (unmuteBtn) unmuteBtn.classList.add('hidden');
+  }
+
+  function startIntro() {
+    if (introStarted) return;
+    introStarted = true;
+
+    // Try playing with sound first; if browser blocks unmuted autoplay, play muted + show unmute pill
+    video.muted = false;
+    const p = video.play();
+    if (p && typeof p.catch === 'function') {
+      p.catch(() => {
+        video.muted = true;
+        if (unmuteBtn) unmuteBtn.classList.remove('hidden');
+        const p2 = video.play();
+        if (p2 && typeof p2.catch === 'function') {
+          p2.catch(() => finishIntro());
+        }
+      });
+    }
+
+    fallbackTimer = setTimeout(finishIntro, 15000);
   }
 
   // Start cross-dissolving slightly before the last frame so there is zero freeze/jump
@@ -2223,20 +2248,38 @@ resetXray();
     finishIntro();
   });
 
-  // Safety fallback in case autoplay is blocked or video stalls
-  fallbackTimer = setTimeout(finishIntro, 15000);
-
-  // Try playing with sound first; if browser blocks unmuted autoplay, play muted + show unmute pill
-  video.muted = false;
-  const p = video.play();
-  if (p && typeof p.catch === 'function') {
-    p.catch(() => {
-      video.muted = true;
-      if (unmuteBtn) unmuteBtn.classList.remove('hidden');
-      const p2 = video.play();
-      if (p2 && typeof p2.catch === 'function') {
-        p2.catch(() => finishIntro());
-      }
-    });
+  if (!loadingOverlay || !loadingFill || !loadingPct) {
+    startIntro();
+    return;
   }
+
+  let progress = 0;
+  let videoReady = video.readyState >= 3;
+  const markReady = () => { videoReady = true; };
+  video.addEventListener('canplaythrough', markReady, { once: true });
+  video.addEventListener('loadeddata', markReady, { once: true });
+
+  const startedAt = Date.now();
+  const minDurationMs = 1900;
+  const maxWaitMs = 4500;
+
+  const tick = setInterval(() => {
+    const elapsed = Date.now() - startedAt;
+    const target = videoReady || elapsed > maxWaitMs
+      ? Math.min(100, Math.round((elapsed / minDurationMs) * 100))
+      : Math.min(88, Math.round((elapsed / maxWaitMs) * 88));
+
+    progress = Math.max(progress, target);
+    loadingFill.style.width = `${progress}%`;
+    loadingPct.textContent = `${progress}%`;
+
+    if (progress >= 100) {
+      clearInterval(tick);
+      startIntro();
+      setTimeout(() => {
+        loadingOverlay.classList.add('fade-out');
+        setTimeout(() => loadingOverlay.remove(), 680);
+      }, 140);
+    }
+  }, 45);
 })();
