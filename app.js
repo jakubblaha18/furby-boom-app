@@ -2176,3 +2176,47 @@ resetXray();
     });
   });
 })();
+
+// ==========================================
+// Smooth Intro Video Splash (Cross-Dissolve)
+// ==========================================
+(() => {
+  const overlay = document.getElementById('introOverlay');
+  const video = document.getElementById('introVideo');
+  const skipBtn = document.getElementById('skipIntroBtn');
+  if (!overlay || !video) return;
+
+  let finished = false;
+  let fallbackTimer = null;
+
+  function finishIntro() {
+    if (finished) return;
+    finished = true;
+    if (fallbackTimer) clearTimeout(fallbackTimer);
+    overlay.classList.add('fade-out');
+    setTimeout(() => {
+      try { video.pause(); } catch (_) {}
+      overlay.remove();
+    }, 820);
+  }
+
+  // Start cross-dissolving slightly before the last frame so there is zero freeze/jump
+  video.addEventListener('timeupdate', () => {
+    if (video.duration && Number.isFinite(video.duration)) {
+      if (video.duration - video.currentTime <= 0.7) {
+        finishIntro();
+      }
+    }
+  });
+
+  video.addEventListener('ended', finishIntro);
+  video.addEventListener('error', finishIntro);
+  if (skipBtn) skipBtn.addEventListener('click', finishIntro);
+
+  // Safety fallback in case autoplay is blocked or video stalls
+  fallbackTimer = setTimeout(finishIntro, 12000);
+  const p = video.play();
+  if (p && typeof p.catch === 'function') {
+    p.catch(() => finishIntro());
+  }
+})();
