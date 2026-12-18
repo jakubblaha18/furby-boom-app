@@ -186,8 +186,6 @@ function saveState() {
 const els = {
   furbyName: document.getElementById('furbyNameDisplay'),
   levelBadge: document.getElementById('levelBadge'),
-  connectBtn: document.getElementById('connectBtn'),
-  connectLabel: document.getElementById('connectLabel'),
   signalBanner: document.getElementById('signalBanner'),
   signalText: document.getElementById('signalText'),
   soundRings: document.getElementById('soundRings'),
@@ -1317,19 +1315,6 @@ document.getElementById('switchFurbyBtn').addEventListener('click', () => {
   const nm = (state.names && state.names[state.activeFurby]) || prof.defaultName;
   say(`Kah-toh! Jsem ${nm}!`, `Přepnuto na ${prof.label}!`);
   sendCmdThrottled(820, prof.label, 1500);
-});
-
-els.connectBtn.addEventListener('click', () => {
-  const active = comair.toggleKeepAlive();
-  els.connectBtn.classList.toggle('connected', active);
-  els.connectLabel.textContent = active ? 'Spojeno' : 'Spojit';
-  comair.playSfx(active ? 'fanfare' : 'pop');
-  if (active) {
-    say('Kah-toh! Spojeno!', 'Posílám Furbymu budicí signál (820). Měj hlasitost naplno!');
-    setEyes('happy', 2500);
-  } else {
-    say('Way-loh...', 'Automatické spojení vypnuto.');
-  }
 });
 
 const settingsModal = document.getElementById('settingsModal');
