@@ -38,6 +38,7 @@
           <span class="dot"></span>
           <span id="connectLabel">Spojit</span>
         </button>
+        <button id="cameraBtn" class="toy-btn btn-icon" title="Foto &amp; Video Furbyho" aria-label="Foto a video">📸</button>
         <button id="settingsBtn" class="toy-btn btn-icon" aria-label="Nastavení">⚙️</button>
       </div>
     </header>
@@ -489,6 +490,40 @@
 
       <hr />
       <button id="resetProgressBtn" class="toy-btn btn-danger">🗑️ Resetovat uložený postup</button>
+    </div>
+  </div>
+
+  <!-- Camera & Gallery Modal -->
+  <div id="cameraModal" class="modal hidden">
+    <div class="modal-card camera-modal-card">
+      <div class="modal-head">
+        <h2>📸 Furby Kamera &amp; Galerie</h2>
+        <button id="closeCameraBtn" class="close-btn">✖</button>
+      </div>
+
+      <div class="camera-stage">
+        <video id="cameraVideo" autoplay playsinline muted></video>
+        <div id="cameraFlash" class="camera-flash hidden"></div>
+        <div id="recBadge" class="rec-badge hidden">● REC <span id="recTimer">00:00</span></div>
+        <div id="cameraStatus" class="camera-status hidden"></div>
+      </div>
+
+      <div class="camera-quick-actions">
+        <button class="toy-btn btn-yellow cam-cmd-btn" data-cam-cmd="863" data-cam-label="Smích">😂 Smích</button>
+        <button class="toy-btn btn-pink cam-cmd-btn" data-cam-cmd="868" data-cam-label="Zpěv">🎵 Zpěv</button>
+        <button class="toy-btn btn-cyan cam-cmd-btn" data-cam-cmd="867" data-cam-label="Kýchnutí">🤧 Kýchnutí</button>
+      </div>
+
+      <div class="camera-controls">
+        <button id="snapPhotoBtn" class="toy-btn btn-pink">📸 Vyfotit</button>
+        <button id="recordVideoBtn" class="toy-btn btn-purple">🎥 Natáčet</button>
+        <button id="flipCameraBtn" class="toy-btn btn-yellow" title="Přepnout přední / zadní kameru">🔄</button>
+      </div>
+
+      <div id="mediaGalleryWrap" class="media-gallery-wrap hidden">
+        <div class="media-gallery-title">🖼️ Uložené fotky &amp; videa (automaticky se stahují do galerie)</div>
+        <div id="mediaGallery" class="media-gallery"></div>
+      </div>
     </div>
   </div>
 

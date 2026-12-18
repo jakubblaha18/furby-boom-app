@@ -1915,3 +1915,264 @@ updateTempLabel();
 updateBathUI();
 updateToiletUI();
 resetXray();
+
+// ==========================================
+// Furby Camera (Photo & Video + Gallery Save)
+// ==========================================
+(() => {
+  const cameraModal = document.getElementById('cameraModal');
+  const cameraBtn = document.getElementById('cameraBtn');
+  const closeCameraBtn = document.getElementById('closeCameraBtn');
+  const cameraVideo = document.getElementById('cameraVideo');
+  const cameraFlash = document.getElementById('cameraFlash');
+  const cameraStatus = document.getElementById('cameraStatus');
+  const recBadge = document.getElementById('recBadge');
+  const recTimer = document.getElementById('recTimer');
+  const snapPhotoBtn = document.getElementById('snapPhotoBtn');
+  const recordVideoBtn = document.getElementById('recordVideoBtn');
+  const flipCameraBtn = document.getElementById('flipCameraBtn');
+  const mediaGalleryWrap = document.getElementById('mediaGalleryWrap');
+  const mediaGallery = document.getElementById('mediaGallery');
+
+  if (!cameraModal || !cameraBtn) return;
+
+  let stream = null;
+  let facingMode = 'environment';
+  let recorder = null;
+  let recChunks = [];
+  let recStartMs = 0;
+  let recInterval = null;
+
+  function showCamStatus(msg) {
+    if (!msg) {
+      cameraStatus.classList.add('hidden');
+      cameraStatus.textContent = '';
+    } else {
+      cameraStatus.textContent = msg;
+      cameraStatus.classList.remove('hidden');
+    }
+  }
+
+  function stopStream() {
+    if (recorder && recorder.state !== 'inactive') {
+      try { recorder.stop(); } catch (_) {}
+    }
+    if (recInterval) {
+      clearInterval(recInterval);
+      recInterval = null;
+    }
+    recBadge.classList.add('hidden');
+    recordVideoBtn.classList.remove('recording');
+    recordVideoBtn.textContent = '🎥 Natáčet';
+
+    if (stream) {
+      stream.getTracks().forEach((t) => t.stop());
+      stream = null;
+    }
+    cameraVideo.srcObject = null;
+  }
+
+  async function startCamera() {
+    stopStream();
+    showCamStatus('Spouštím kameru… 📸');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      showCamStatus('Tento prohlížeč nepodporuje kameru (je potřeba HTTPS).');
+      return;
+    }
+
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: facingMode }, width: { ideal: 1280 }, height: { ideal: 960 } },
+        audio: true
+      });
+    } catch (_) {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: facingMode } },
+          audio: false
+        });
+      } catch (err) {
+        showCamStatus('Nepodařilo se otevřít kameru. Povol prosím oprávnění ke kameře v prohlížeči.');
+        return;
+      }
+    }
+
+    cameraVideo.srcObject = stream;
+    showCamStatus('');
+  }
+
+  function triggerDownload(url, filename) {
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  function addGalleryItem(blob, kind, ext) {
+    const url = URL.createObjectURL(blob);
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    const filename = `furby-${kind}-${stamp}.${ext}`;
+
+    triggerDownload(url, filename);
+    mediaGalleryWrap.classList.remove('hidden');
+
+    const card = document.createElement('div');
+    card.className = 'media-thumb';
+
+    if (kind === 'foto') {
+      const img = document.createElement('img');
+      img.src = url;
+      img.alt = 'Fotka Furbyho';
+      card.appendChild(img);
+    } else {
+      const vid = document.createElement('video');
+      vid.src = url;
+      vid.controls = true;
+      vid.playsInline = true;
+      card.appendChild(vid);
+    }
+
+    const actions = document.createElement('div');
+    actions.className = 'media-thumb-actions';
+
+    const saveLink = document.createElement('a');
+    saveLink.className = 'media-thumb-btn';
+    saveLink.href = url;
+    saveLink.download = filename;
+    saveLink.textContent = '💾 Uložit';
+    actions.appendChild(saveLink);
+
+    const file = new File([blob], filename, { type: blob.type });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      const shareBtn = document.createElement('button');
+      shareBtn.type = 'button';
+      shareBtn.className = 'media-thumb-btn';
+      shareBtn.textContent = '📤';
+      shareBtn.title = 'Sdílet / Uložit do galerie';
+      shareBtn.addEventListener('click', () => {
+        navigator.share({ files: [file], title: 'Můj Furby' }).catch(() => {});
+      });
+      actions.appendChild(shareBtn);
+    }
+
+    card.appendChild(actions);
+    mediaGallery.prepend(card);
+  }
+
+  function pickVideoMime() {
+    if (typeof MediaRecorder === 'undefined' || !MediaRecorder.isTypeSupported) return '';
+    const candidates = [
+      'video/mp4',
+      'video/webm;codecs=vp9,opus',
+      'video/webm;codecs=vp8,opus',
+      'video/webm'
+    ];
+    return candidates.find((m) => MediaRecorder.isTypeSupported(m)) || '';
+  }
+
+  cameraBtn.addEventListener('click', () => {
+    comair.playSfx('pop');
+    cameraModal.classList.remove('hidden');
+    startCamera();
+  });
+
+  function closeCameraModal() {
+    stopStream();
+    cameraModal.classList.add('hidden');
+  }
+
+  closeCameraBtn.addEventListener('click', closeCameraModal);
+  cameraModal.addEventListener('click', (e) => {
+    if (e.target === cameraModal) closeCameraModal();
+  });
+
+  flipCameraBtn.addEventListener('click', () => {
+    facingMode = facingMode === 'environment' ? 'user' : 'environment';
+    comair.playSfx('pop');
+    startCamera();
+  });
+
+  snapPhotoBtn.addEventListener('click', () => {
+    if (!stream || !cameraVideo.videoWidth) return;
+    comair.playSfx('pop');
+    cameraFlash.classList.remove('hidden');
+    setTimeout(() => cameraFlash.classList.add('hidden'), 280);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = cameraVideo.videoWidth;
+    canvas.height = cameraVideo.videoHeight;
+    canvas.getContext('2d').drawImage(cameraVideo, 0, 0, canvas.width, canvas.height);
+
+    canvas.toBlob((blob) => {
+      if (blob) addGalleryItem(blob, 'foto', 'png');
+    }, 'image/png');
+  });
+
+  recordVideoBtn.addEventListener('click', () => {
+    if (!stream) return;
+
+    if (recorder && recorder.state === 'recording') {
+      recorder.stop();
+      return;
+    }
+
+    if (typeof MediaRecorder === 'undefined') {
+      showCamStatus('Natáčení videa není v tomto prohlížeči podporováno.');
+      setTimeout(() => showCamStatus(''), 2500);
+      return;
+    }
+
+    recChunks = [];
+    const mimeType = pickVideoMime();
+    try {
+      recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+    } catch (_) {
+      recorder = new MediaRecorder(stream);
+    }
+
+    recorder.ondataavailable = (e) => {
+      if (e.data && e.data.size > 0) recChunks.push(e.data);
+    };
+
+    recorder.onstop = () => {
+      if (recInterval) {
+        clearInterval(recInterval);
+        recInterval = null;
+      }
+      recBadge.classList.add('hidden');
+      recordVideoBtn.classList.remove('recording');
+      recordVideoBtn.textContent = '🎥 Natáčet';
+
+      if (recChunks.length > 0) {
+        const type = recorder.mimeType || 'video/webm';
+        const ext = type.includes('mp4') ? 'mp4' : 'webm';
+        const blob = new Blob(recChunks, { type });
+        addGalleryItem(blob, 'video', ext);
+      }
+    };
+
+    recorder.start(250);
+    recStartMs = Date.now();
+    recTimer.textContent = '00:00';
+    recBadge.classList.remove('hidden');
+    recordVideoBtn.classList.add('recording');
+    recordVideoBtn.textContent = '⏹️ Stop';
+
+    recInterval = setInterval(() => {
+      const sec = Math.floor((Date.now() - recStartMs) / 1000);
+      const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+      const ss = String(sec % 60).padStart(2, '0');
+      recTimer.textContent = `${mm}:${ss}`;
+    }, 500);
+  });
+
+  cameraModal.querySelectorAll('.cam-cmd-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const cmd = Number(btn.dataset.camCmd);
+      const label = btn.dataset.camLabel || '';
+      comair.sendCommand(cmd, label);
+    });
+  });
+})();
