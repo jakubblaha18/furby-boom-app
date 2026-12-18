@@ -1,0 +1,25 @@
+{
+  "name": "Furby Boom!",
+  "short_name": "Furby Boom",
+  "description": "Moderní aplikace pro tvého Furby Boom – krmení, sprcha, záchod, rentgen, Furblings a přímé ovládání přes zvukový signál.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ff3b9a",
+  "theme_color": "#ff3b9a",
+  "lang": "cs",
+  "icons": [
+    {
+      "src": "./assets/furby_hero.png",
+      "sizes": "769x759",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

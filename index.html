@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#ff2e93" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Furby Boom!</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./assets/furby_hero.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell theme-home">
+    <!-- Playful Floating Background Decor -->
+    <div class="bg-decor" aria-hidden="true">
+      <span class="bg-cloud c1">☁️</span>
+      <span class="bg-cloud c2">☁️</span>
+      <span class="bg-cloud c3">⭐</span>
+      <span class="bg-cloud c4">✨</span>
+    </div>
+
+    <!-- Top Header -->
+    <header class="top-bar">
+      <div class="furby-badge" id="editNameBtn" title="Klikni pro změnu jména">
+        <span class="lvl-pill" id="levelBadge">LVL 1</span>
+        <span class="furby-name" id="furbyNameDisplay">Proužek</span>
+        <span class="edit-pencil">✏️</span>
+      </div>
+
+      <div class="top-actions">
+        <button id="switchFurbyBtn" class="toy-btn btn-yellow btn-switch" title="Přepnout Furbyho (2013 / 2012)" aria-label="Přepnout Furbyho">🔄</button>
+        <button id="connectBtn" class="toy-btn btn-connect" aria-label="Spojit s Furbym">
+          <span class="dot"></span>
+          <span id="connectLabel">Spojit</span>
+        </button>
+        <button id="settingsBtn" class="toy-btn btn-icon" aria-label="Nastavení">⚙️</button>
+      </div>
+    </header>
+
+    <!-- Ultrasonic Signal Toast -->
+    <div id="signalBanner" class="signal-banner hidden">
+      <span class="signal-waves">📡</span>
+      <span id="signalText">Vysílám signál Furbymu...</span>
+    </div>
+
+    <!-- Main Stage -->
+    <main class="main-content">
+      <section class="furby-stage" id="furbyStage">
+        <!-- Animated Shower Water Curtain -->
+        <div id="showerCurtain" class="shower-curtain hidden" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <!-- Animated Toilet Flush Vortex & Poop Drop Layer -->
+        <div id="poopDropLayer" class="poop-drop-layer" aria-hidden="true"></div>
+        <div id="flushVortex" class="flush-vortex hidden" aria-hidden="true">🌀</div>
+        <!-- Room FX Layers -->
+        <div id="showerFx" class="room-fx hidden"></div>
+
+        <!-- Night Lamp Toggle Button on Stage -->
+        <button id="lampBtn" class="lamp-btn" title="Zhasnout / Rozsvítit lampičku" aria-label="Lampička">🌙</button>
+        <!-- Speech Bubble -->
+        <div id="speechBubble" class="speech-bubble">
+          <strong id="speechFurbish">Kah-toh!</strong>
+          <span id="speechCzech">Pohlaď mě prstem po hlavičce nebo mě polechtej!</span>
+        </div>
+
+        <!-- Flying / Particles Layer -->
+        <div id="flyingLayer" class="flying-layer"></div>
+
+        <!-- Interactive 3D Furby Boom -->
+        <div id="furbyWrap" class="furby-wrap" aria-label="Interaktivní Furby">
+          <div class="sound-rings" id="soundRings">
+            <span></span><span></span><span></span>
+          </div>
+          <div class="furby-ground-shadow"></div>
+          <div id="furbyBodyRig" class="furby-body-rig">
+            <img id="furbyHeroImg" class="furby-hero-img" src="./assets/furby_hero.png" alt="Furby Boom" draggable="false" />
+            <!-- Wearable Accessories Locked Directly to Furby's Animated Body! -->
+            <div id="accHat" class="furby-acc acc-hat hidden"></div>
+            <div id="accGlasses" class="furby-acc acc-glasses hidden"></div>
+          </div>
+
+          <!-- Dynamic Visual Overlays directly on Furby -->
+          <div id="foamLayer" class="furby-overlay-layer"></div>
+          <div id="wetLayer" class="furby-overlay-layer"></div>
+          <div id="dirtOverlay" class="dirt-overlay hidden">
+            <span class="mud m1">🟤</span>
+            <span class="mud m2">🟤</span>
+            <span class="mud m3">🟤</span>
+          </div>
+          <div id="moodSticker" class="mood-sticker hidden"></div>
+
+          <!-- Interactive X-Ray Scanner Lens (drags over Furby) -->
+          <div id="xrayLens" class="xray-lens hidden">
+            <div class="xray-lens-inner">
+              <span id="xrayHiddenTarget" class="xray-target hidden">🦠</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive Hatching Egg Sitting in the Nest Beside Furby -->
+        <div id="eggStageProp" class="egg-stage-prop hidden">
+          <div id="bigEgg" class="big-egg">🥚</div>
+          <div id="eggCrackHint" class="egg-crack-hint">Ťukej na vajíčko!</div>
+        </div>
+
+        <!-- Active Tool Follower (sponge, towel, showerhead, spoon, paper, spray) -->
+        <div id="activeToolCursor" class="active-tool-cursor hidden">🧽</div>
+      </section>
+
+      <!-- Lower Interactive Room Panels -->
+      <section class="room-panel" id="roomPanel">
+        <!-- 1. HOME / CARE ROOM -->
+        <div id="room-home" class="room-view active">
+          <div class="stats-grid">
+            <div class="stat-card" data-jump="pantry">
+              <div class="stat-head"><span>🍔 Hlad</span><span id="valHunger">80%</span></div>
+              <div class="bar-track"><div id="barHunger" class="bar-fill fill-orange" style="width: 80%"></div></div>
+            </div>
+            <div class="stat-card" data-jump="shower">
+              <div class="stat-head"><span>🚿 Čistota</span><span id="valClean">85%</span></div>
+              <div class="bar-track"><div id="barClean" class="bar-fill fill-cyan" style="width: 85%"></div></div>
+            </div>
+            <div class="stat-card" data-jump="toilet">
+              <div class="stat-head"><span>🚽 Záchod</span><span id="valToilet">75%</span></div>
+              <div class="bar-track"><div id="barToilet" class="bar-fill fill-green" style="width: 75%"></div></div>
+            </div>
+            <div class="stat-card" data-jump="xray">
+              <div class="stat-head"><span>❤️ Zdraví</span><span id="valHealth">90%</span></div>
+              <div class="bar-track"><div id="barHealth" class="bar-fill fill-pink" style="width: 90%"></div></div>
+            </div>
+          </div>
+
+          <div class="egg-progress-card">
+            <div class="egg-info">
+              <span>🥚 Postup k novému vajíčku</span>
+              <strong id="eggProgressLabel">0 / 100 XP</strong>
+            </div>
+            <div class="bar-track"><div id="barEgg" class="bar-fill fill-purple" style="width: 0%"></div></div>
+          </div>
+
+          <!-- Wardrobe / Accessories Bar -->
+          <div class="panel-card wardrobe-card">
+            <h3>🎩 Šatník &amp; Doplňky</h3>
+            <div class="wardrobe-row" id="wardrobeRow">
+              <button class="acc-btn active" data-type="none" title="Bez doplňku">❌</button>
+              <button class="acc-btn" data-type="hat" data-val="👑" title="Korunka">👑</button>
+              <button class="acc-btn" data-type="hat" data-val="🎩" title="Klobouk">🎩</button>
+              <button class="acc-btn" data-type="hat" data-val="🎀" title="Mašlička">🎀</button>
+              <button class="acc-btn" data-type="hat" data-val="🎧" title="Sluchátka">🎧</button>
+              <button class="acc-btn" data-type="hat" data-val="🌸" title="Kytička">🌸</button>
+              <button class="acc-btn" data-type="glasses" data-val="🕶️" title="Brýle">🕶️</button>
+            </div>
+          </div>
+
+          <div class="quick-tips">
+            👆 <strong>Tip:</strong> Přejížděj prstem po Furbym (hlazení/lechtání) nebo zhasni lampičku <strong>🌙</strong> pro ukolébavku!
+          </div>
+        </div>
+
+        <!-- 2. PANTRY / INTERACTIVE FEEDING + 2012 DELI SANDWICH MAKER -->
+        <div id="room-pantry" class="room-view">
+          <div class="cat-pills" id="pantrySubTabs">
+            <button class="cat-pill active" data-psub="foods">🍕 Hotová jídla</button>
+            <button class="cat-pill" data-psub="deli">🥪 Sendvičovač (Deli)</button>
+          </div>
+
+          <div id="psub-foods" class="pantry-sub">
+            <div class="interactive-hint-bar" style="margin-bottom:8px;">
+              🍕 <strong>Chyť jídlo a přetáhni ho Furbymu do zobáčku</strong> (nebo na něj klepni)!
+            </div>
+            <div class="cat-pills" id="foodCategories">
+              <button class="cat-pill active" data-cat="all">Vše</button>
+              <button class="cat-pill" data-cat="sweet">🍰 Sladké</button>
+              <button class="cat-pill" data-cat="savory">🍕 Slané</button>
+              <button class="cat-pill" data-cat="fresh">🍓 Ovoce</button>
+              <button class="cat-pill" data-cat="crazy">🧦 Bláznivé</button>
+            </div>
+            <div class="food-grid" id="foodGrid"></div>
+          </div>
+
+          <!-- Classic 2012 Furby Deli Sandwich Maker -->
+          <div id="psub-deli" class="panel-card pantry-sub hidden">
+            <div class="step-header">
+              <h3>🥪 Výroba sendviče (Deli 2012)</h3>
+              <button id="clearDeliBtn" class="toy-btn btn-danger sm-stop">🗑️ Smazat</button>
+            </div>
+            <p class="sub-text">Naskládej až 5 vrstev a nakrm Furbyho obřím sendvičem!</p>
+
+            <div class="deli-stage">
+              <div class="sandwich-stack" id="sandwichStack">
+                <span class="sw-bun">🍞</span>
+                <span class="sw-empty">Přidej přísady 👇</span>
+                <span class="sw-bun">🍞</span>
+              </div>
+              <button id="serveDeliBtn" class="toy-btn btn-green btn-big">😋 Nakrmit sendvičem!</button>
+            </div>
+
+            <div class="deli-ingredients" id="deliIngredients">
+              <button class="deli-ing" data-ing="🧀" data-tasty="1">🧀<span>Sýr</span></button>
+              <button class="deli-ing" data-ing="🥓" data-tasty="1">🥓<span>Slanina</span></button>
+              <button class="deli-ing" data-ing="🥬" data-tasty="1">🥬<span>Salát</span></button>
+              <button class="deli-ing" data-ing="🍅" data-tasty="1">🍅<span>Rajče</span></button>
+              <button class="deli-ing" data-ing="🥒" data-tasty="1">🥒<span>Okurka</span></button>
+              <button class="deli-ing" data-ing="🍓" data-tasty="1">🍓<span>Jahoda</span></button>
+              <button class="deli-ing" data-ing="🍦" data-tasty="1">🍦<span>Zmrzlina</span></button>
+              <button class="deli-ing" data-ing="🌶️" data-tasty="0">🌶️<span>Chilli</span></button>
+              <button class="deli-ing" data-ing="🧦" data-tasty="0">🧦<span>Ponožka</span></button>
+              <button class="deli-ing" data-ing="🪲" data-tasty="0">🪲<span>Brouk</span></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. INTERACTIVE BATHROOM (3-Step Bath + Teeth Brushing + Fur Combing!) -->
+        <div id="room-shower" class="room-view">
+          <div class="cat-pills" id="bathSubTabs">
+            <button class="cat-pill active" data-bsub="wash">🛁 Koupání</button>
+            <button class="cat-pill" data-bsub="groom">🪥 Zoubek &amp; 🪮 Česání</button>
+          </div>
+
+          <!-- Sub 1: Bathing -->
+          <div id="bsub-wash" class="panel-card bath-sub active">
+            <div class="step-header">
+              <h3>🚿 Koupání Furbyho</h3>
+              <span id="bathStepBadge" class="step-pill">Krok 1/3: Namydlit</span>
+            </div>
+
+            <div class="bath-progress-row">
+              <div class="mini-prog">
+                <span>🧼 Pěna</span>
+                <div class="bar-track sm"><div id="barFoam" class="bar-fill fill-pink" style="width: 0%"></div></div>
+              </div>
+              <div class="mini-prog">
+                <span>💧 Mokro</span>
+                <div class="bar-track sm"><div id="barWet" class="bar-fill fill-cyan" style="width: 0%"></div></div>
+              </div>
+              <div class="mini-prog">
+                <span>✨ Čistota</span>
+                <div class="bar-track sm"><div id="barBathDone" class="bar-fill fill-green" style="width: 0%"></div></div>
+              </div>
+            </div>
+
+            <p class="sub-text" id="bathInstruction">Vyber <strong>🧼 Houbu</strong> a přejížděj prstem po Furbym, až bude celý od pěny!</p>
+
+            <div class="tool-selector" id="bathTools">
+              <button class="toy-btn btn-pink tool-btn active" data-tool="sponge"><span>🧼</span><small>Houba</small></button>
+              <button class="toy-btn btn-cyan tool-btn" data-tool="shower"><span>🚿</span><small>Sprcha</small></button>
+              <button class="toy-btn btn-yellow tool-btn" data-tool="towel"><span>🧣</span><small>Ručník</small></button>
+              <button class="toy-btn btn-purple tool-btn" data-tool="dryer"><span>💨</span><small>Fén</small></button>
+            </div>
+
+            <div class="temp-control">
+              <span>❄️</span>
+              <input type="range" id="waterTemp" min="0" max="100" value="55" />
+              <span>🔥</span>
+              <span id="tempStatus" class="temp-chip">💧 Akorát</span>
+            </div>
+          </div>
+
+          <!-- Sub 2: Teeth Brushing & Fur Combing -->
+          <div id="bsub-groom" class="panel-card bath-sub hidden">
+            <div class="step-header">
+              <h3>✨ Zoubek &amp; Česání</h3>
+              <span id="groomBadge" class="step-pill">Vyber nástroj</span>
+            </div>
+
+            <div class="bath-progress-row two">
+              <div class="mini-prog">
+                <span>🪥 Čisté zoubky</span>
+                <div class="bar-track sm"><div id="barTeeth" class="bar-fill fill-cyan" style="width: 0%"></div></div>
+              </div>
+              <div class="mini-prog">
+                <span>🪮 Učesaný kožíšek</span>
+                <div class="bar-track sm"><div id="barComb" class="bar-fill fill-pink" style="width: 0%"></div></div>
+              </div>
+            </div>
+
+            <p class="sub-text" id="groomInstruction">Vyber <strong>🪥 Kartáček</strong> (přejížděj po zobáčku) nebo <strong>🪮 Hřeben</strong> (češ kožíšek)!</p>
+
+            <div class="action-row" id="groomTools">
+              <button class="toy-btn btn-cyan tool-btn btn-big active" data-tool="brush"><span>🪥</span><small>Kartáček na zuby</small></button>
+              <button class="toy-btn btn-pink tool-btn btn-big" data-tool="comb"><span>🪮</span><small>Hřeben na srst</small></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. INTERACTIVE TOILET -->
+        <div id="room-toilet" class="room-view">
+          <div class="panel-card">
+            <div class="step-header">
+              <h3>🚽 Furbyho záchod</h3>
+              <span id="toiletStepBadge" class="step-pill">Krok 1/4: Tlačit</span>
+            </div>
+            <p class="sub-text" id="toiletInstruction">Drž tlačítko <strong>💩 Tlačit</strong>, dokud si Furby neuleví!</p>
+            <div class="bar-track" style="margin-bottom: 10px;">
+              <div id="barPoop" class="bar-fill fill-orange" style="width: 0%"></div>
+            </div>
+            <div class="tool-selector" id="toiletTools">
+              <button id="poopHoldBtn" class="toy-btn btn-orange tool-btn"><span>💩</span><small>Drž: Tlačit</small></button>
+              <button id="paperToolBtn" class="toy-btn btn-yellow tool-btn" data-tool="paper"><span>🧻</span><small>Utřít</small></button>
+              <button id="flushBtn" class="toy-btn btn-cyan tool-btn"><span>🌊</span><small>Spláchnout</small></button>
+              <button id="sprayToolBtn" class="toy-btn btn-pink tool-btn" data-tool="spray"><span>✨</span><small>Sprej</small></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. INTERACTIVE X-RAY / SICKBAY -->
+        <div id="room-xray" class="room-view">
+          <div class="panel-card">
+            <div class="step-header">
+              <h3>🩺 Rentgen &amp; Léčení</h3>
+              <span id="xrayStepBadge" class="step-pill">Krok 1/3: Skenuj</span>
+            </div>
+            <div id="xrayDiagnosis" class="diagnosis-box">
+              🩻 <strong>Přejížděj prstem po Furbym</strong> a najdi rentgenem schovaný bacil!
+            </div>
+            <div class="bar-track" style="margin-bottom: 10px;">
+              <div id="barScan" class="bar-fill fill-cyan" style="width: 0%"></div>
+            </div>
+
+            <div id="medicineLab" class="medicine-lab hidden">
+              <div class="potion-row">
+                <div class="potion-bottle" id="potionBottle">
+                  <div class="potion-liquid" id="potionLiquid" style="height: 0%"></div>
+                  <span class="potion-label">🧪</span>
+                </div>
+                <p class="sub-text" style="margin:0;">Namíchej lektvar ze 3 přísad (<span id="mixCount">0</span>/3):</p>
+              </div>
+              <div class="med-grid">
+                <button class="toy-btn btn-pink med-btn" data-ing="🍓">🍓 Sirup</button>
+                <button class="toy-btn btn-yellow med-btn" data-ing="⭐">⭐ Vitamín</button>
+                <button class="toy-btn btn-cyan med-btn" data-ing="🍵">🍵 Čaj</button>
+                <button class="toy-btn btn-green med-btn" data-ing="🍯">🍯 Med</button>
+              </div>
+              <div id="spoonPrompt" class="interactive-hint-bar hidden">
+                🥄 <strong>Lék je hotový!</strong> Přejížděj lžičkou Furbymu po zobáčku (nebo klepni na Furbyho)!
+              </div>
+            </div>
+            <button id="rescanBtn" class="toy-btn btn-purple btn-big hidden">🩻 Znovu vyšetřit</button>
+          </div>
+        </div>
+
+        <!-- 6. INTERACTIVE EGGS / FURBLINGS -->
+        <div id="room-eggs" class="room-view">
+          <div class="panel-card">
+            <div class="eggs-header">
+              <h3>🥚 Vajíčka &amp; Furblings</h3>
+              <span class="egg-count-pill" id="eggReadyBadge">0 vajíček</span>
+            </div>
+            <button id="startHatchBtn" class="toy-btn btn-yellow btn-big">🐣 Položit vajíčko k vylíhnutí!</button>
+            <div id="hatchBarWrap" class="hidden" style="margin-top: 8px;">
+              <p class="sub-text" style="text-align:center;margin-bottom:4px;">Ťukej prstem na vajíčko nahoře, ať praskne!</p>
+              <div class="bar-track"><div id="barHatch" class="bar-fill fill-pink" style="width: 0%"></div></div>
+            </div>
+            <div class="furblings-grid" id="furblingsGrid"></div>
+          </div>
+        </div>
+
+        <!-- 7. PLAYROOM / MINIGAMES (DJ Party, Wheel of Fortune, Cupcake Cups) -->
+        <div id="room-play" class="room-view">
+          <div class="cat-pills" id="playSubTabs">
+            <button class="cat-pill active" data-sub="dj">🎵 DJ Pult</button>
+            <button class="cat-pill" data-sub="wheel">🎡 Kolo štěstí</button>
+            <button class="cat-pill" data-sub="cups">🧁 Najdi dortík</button>
+          </div>
+
+          <!-- Sub-tab 1: DJ Party Deck -->
+          <div id="sub-dj" class="panel-card play-sub active">
+            <div class="step-header">
+              <h3>🎵 DJ Pult &amp; Taneční párty</h3>
+              <button id="stopMusicBtn" class="toy-btn btn-danger sm-stop hidden">⏹️ Stop</button>
+            </div>
+            <p class="sub-text">Pusť hudbu – skutečný Furby ji uslyší a začne tancovat!</p>
+            <div class="dj-tracks">
+              <button class="toy-btn btn-pink dj-track-btn" data-track="disco">🪩 Disko</button>
+              <button class="toy-btn btn-orange dj-track-btn" data-track="rock">🎸 Rock</button>
+              <button class="toy-btn btn-yellow dj-track-btn" data-track="happy">🎈 Skákal pes</button>
+              <button class="toy-btn btn-purple dj-track-btn" data-track="lullaby">🌙 Ukolébavka</button>
+            </div>
+            <p class="sub-text" style="margin-top:10px;margin-bottom:6px;">🎹 Zahraj Furbymu na xylofon:</p>
+            <div class="piano-row" id="pianoRow">
+              <button class="piano-key k1" data-freq="261.63">Do</button>
+              <button class="piano-key k2" data-freq="293.66">Re</button>
+              <button class="piano-key k3" data-freq="329.63">Mi</button>
+              <button class="piano-key k4" data-freq="392.00">Sol</button>
+              <button class="piano-key k5" data-freq="440.00">La</button>
+              <button class="piano-key k6" data-freq="523.25">Do!</button>
+            </div>
+          </div>
+
+          <!-- Sub-tab 2: Wheel of Fortune -->
+          <div id="sub-wheel" class="panel-card play-sub hidden">
+            <h3>🎡 Kolo štěstí „Co Furby udělá?“</h3>
+            <div class="wheel-stage">
+              <div class="wheel-pointer">🔻</div>
+              <div id="wheelDisc" class="wheel-disc">
+                <span class="w-lbl" style="--a:22.5deg">😂</span>
+                <span class="w-lbl" style="--a:67.5deg">💩</span>
+                <span class="w-lbl" style="--a:112.5deg">🎵</span>
+                <span class="w-lbl" style="--a:157.5deg">🤧</span>
+                <span class="w-lbl" style="--a:202.5deg">🍕</span>
+                <span class="w-lbl" style="--a:247.5deg">💨</span>
+                <span class="w-lbl" style="--a:292.5deg">😻</span>
+                <span class="w-lbl" style="--a:337.5deg">🥚</span>
+              </div>
+            </div>
+            <button id="spinWheelBtn" class="toy-btn btn-yellow btn-big">🎡 Roztočit kolo!</button>
+          </div>
+
+          <!-- Sub-tab 3: Find the Cupcake (Shell Game) -->
+          <div id="sub-cups" class="panel-card play-sub hidden">
+            <h3>🧁 Najdi schovaný dortík!</h3>
+            <p class="sub-text" id="cupsStatus">Stiskni <strong>Hrát</strong>, sleduj dortík a pak klikni na správný kelímek!</p>
+            <div class="cups-arena" id="cupsArena">
+              <button class="cup-btn" data-cup="0"><span class="cup-emoji">🥤</span><span class="cup-prize hidden">🧁</span></button>
+              <button class="cup-btn" data-cup="1"><span class="cup-emoji">🥤</span><span class="cup-prize hidden">🧁</span></button>
+              <button class="cup-btn" data-cup="2"><span class="cup-emoji">🥤</span><span class="cup-prize hidden">🧁</span></button>
+            </div>
+            <button id="startCupsBtn" class="toy-btn btn-pink btn-big">🎲 Zamíchat kelímky!</button>
+          </div>
+        </div>
+
+        <!-- 8. REMOTE & FURBISH DICTIONARY -->
+        <div id="room-remote" class="room-view">
+          <div class="panel-card">
+            <h3>🎮 Přímé ovládání Furbyho</h3>
+            <p class="sub-text">Posílá skutečné zvukové příkazy (ComAir) přímo hračce:</p>
+            <div class="remote-grid" id="remoteGrid"></div>
+          </div>
+
+          <div class="panel-card">
+            <h3>📖 Slovník Furbštiny</h3>
+            <div class="dict-list" id="dictList"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav" id="bottomNav">
+      <button class="nav-btn active" data-room="home"><span>🏠</span><small>Domov</small></button>
+      <button class="nav-btn" data-room="pantry"><span>🍔</span><small>Spíž</small></button>
+      <button class="nav-btn" data-room="shower"><span>🚿</span><small>Sprcha</small></button>
+      <button class="nav-btn" data-room="toilet"><span>🚽</span><small>WC</small></button>
+      <button class="nav-btn" data-room="xray"><span>🩺</span><small>Rentgen</small></button>
+      <button class="nav-btn" data-room="eggs"><span>🥚</span><small>Vajíčka</small></button>
+      <button class="nav-btn" data-room="play"><span>🎪</span><small>Hry</small></button>
+      <button class="nav-btn" data-room="remote"><span>🎮</span><small>Ovladač</small></button>
+    </nav>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>⚙️ Nastavení &amp; Signál</h2>
+        <button id="closeSettingsBtn" class="close-btn">✖</button>
+      </div>
+
+      <div class="setting-row">
+        <label for="comairVol">🔊 Síla ComAir signálu (<span id="volPct">90%</span>)</label>
+        <input type="range" id="comairVol" min="20" max="100" value="90" />
+      </div>
+
+      <div class="setting-row toggle-row">
+        <label for="sfxToggle">🎵 Veselé zvuky aplikace</label>
+        <input type="checkbox" id="sfxToggle" checked />
+      </div>
+
+      <div class="setting-row toggle-row">
+        <label for="confirmToggle">🔔 Pípnutí při vyslání signálu</label>
+        <input type="checkbox" id="confirmToggle" />
+      </div>
+
+      <hr />
+      <div class="setting-row">
+        <label>🧪 Test vlastního ComAir kódu (0–1023)</label>
+        <div class="raw-cmd-row">
+          <input type="number" id="rawCmdInput" min="0" max="1023" value="863" />
+          <button id="sendRawCmdBtn" class="toy-btn btn-purple">Odeslat</button>
+        </div>
+        <small class="hint">Např. 820 = Keep-Alive, 350 = Jídlo, 862 = Spánek, 863 = Smích</small>
+      </div>
+
+      <hr />
+      <button id="resetProgressBtn" class="toy-btn btn-danger">🗑️ Resetovat uložený postup</button>
+    </div>
+  </div>
+
+  <script src="./comair.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
