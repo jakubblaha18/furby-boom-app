@@ -14,6 +14,8 @@ const FOODS = [
   { id: 'taco', emoji: '🌮', name: 'Taco', cat: 'savory', cmd: 350, tasty: true, hunger: 18, furbish: 'Ooh! Pálí ale dobrý!' },
   { id: 'sushi', emoji: '🍣', name: 'Sushi', cat: 'savory', cmd: 352, tasty: true, hunger: 16, furbish: 'Mňam mňam!' },
   { id: 'hotdog', emoji: '🌭', name: 'Párek', cat: 'savory', cmd: 350, tasty: true, hunger: 18, furbish: 'Yum-yum!' },
+  { id: 'spaghetti', emoji: '🍝', name: 'Špagety', cat: 'savory', cmd: 354, tasty: true, hunger: 20, furbish: 'Srrrk! Mňam špagety!' },
+  { id: 'beans', emoji: '🫘', name: 'Fazole', cat: 'savory', cmd: 372, tasty: true, hunger: 16, furbish: 'Ooh! Fazolky!' },
 
   { id: 'cake', emoji: '🍰', name: 'Dortík', cat: 'sweet', cmd: 353, tasty: true, hunger: 18, furbish: 'Kah may-may dortík!' },
   { id: 'donut', emoji: '🍩', name: 'Kobliha', cat: 'sweet', cmd: 352, tasty: true, hunger: 15, furbish: 'Sladká mňamka!' },
@@ -21,6 +23,7 @@ const FOODS = [
   { id: 'cookie', emoji: '🍪', name: 'Sušenka', cat: 'sweet', cmd: 352, tasty: true, hunger: 12, furbish: 'Křupavá sušenka!' },
   { id: 'lollipop', emoji: '🍭', name: 'Lízátko', cat: 'sweet', cmd: 350, tasty: true, hunger: 10, furbish: 'Sladkééé!' },
   { id: 'chocolate', emoji: '🍫', name: 'Čokoláda', cat: 'sweet', cmd: 353, tasty: true, hunger: 16, furbish: 'Nejlepší mňamka!' },
+  { id: 'smoothie', emoji: '🥤', name: 'Koktejl', cat: 'sweet', cmd: 355, tasty: true, hunger: 14, furbish: 'Srrrk! Výborný drink!' },
 
   { id: 'strawberry', emoji: '🍓', name: 'Jahoda', cat: 'fresh', cmd: 352, tasty: true, hunger: 12, furbish: 'Sladká jahůdka!' },
   { id: 'watermelon', emoji: '🍉', name: 'Meloun', cat: 'fresh', cmd: 400, tasty: true, hunger: 15, furbish: 'Šťavnatý meloun!' },
@@ -34,18 +37,30 @@ const FOODS = [
   { id: 'bug', emoji: '🪲', name: 'Brouček', cat: 'crazy', cmd: 416, tasty: false, hunger: 6, furbish: 'Fujtajbl! Ten lechtá!' },
   { id: 'shoe', emoji: '👟', name: 'Teniska', cat: 'crazy', cmd: 416, tasty: false, hunger: 4, furbish: 'Blee! Tvrdá bota!' },
   { id: 'onion', emoji: '🧅', name: 'Cibule', cat: 'crazy', cmd: 416, tasty: false, hunger: 6, furbish: 'Bééé, pálí mě oči!' },
-  { id: 'cheese', emoji: '🧀', name: 'Smraďoch', cat: 'crazy', cmd: 864, tasty: true, hunger: 14, furbish: 'Krkkk! Silný sýr!' }
+  { id: 'cheese', emoji: '🧀', name: 'Smraďoch', cat: 'crazy', cmd: 864, tasty: true, hunger: 14, furbish: 'Krkkk! Silný sýr!' },
+  { id: 'bone', emoji: '🍗', name: 'Kostička', cat: 'crazy', cmd: 356, tasty: false, hunger: 4, furbish: 'Au! Tvrdá kost!' },
+  { id: 'tp', emoji: '🧻', name: 'Toaleťák', cat: 'crazy', cmd: 417, tasty: false, hunger: 3, furbish: 'Bleee! To není k jídlu!' }
 ];
 
 const REMOTE_ACTIONS = [
   { cmd: 863, icon: '😂', label: 'Smích', color: 'btn-yellow', eye: 'happy', say: ['Hee-hee-hee!', 'Furby se směje!'] },
   { cmd: 868, icon: '🎵', label: 'Zpěv', color: 'btn-pink', eye: 'hearts', say: ['La-la-laa!', 'Furby ti zpívá písničku!'] },
+  { cmd: 721, icon: '🎶', label: 'Písnička A', color: 'btn-pink', eye: 'hearts', say: ['La-la-laa!', 'Furby zpívá písničku A!'] },
+  { cmd: 722, icon: '🎼', label: 'Písnička B', color: 'btn-purple', eye: 'hearts', say: ['Doo-dah-dee!', 'Furby zpívá písničku B!'] },
+  { cmd: 723, icon: '🎤', label: 'Písnička C', color: 'btn-cyan', eye: 'hearts', say: ['Sha-la-la!', 'Furby zpívá písničku C!'] },
+  { cmd: 724, icon: '🎸', label: 'Písnička D', color: 'btn-orange', eye: 'hearts', say: ['Wah-wah-wee!', 'Furby zpívá písničku D!'] },
   { cmd: 869, icon: '🗣️', label: 'Povídej', color: 'btn-purple', eye: 'normal', say: ['Kah-noo-lah!', 'Furby si chce povídat!'] },
   { cmd: 866, icon: '😻', label: 'Vrnění', color: 'btn-pink', eye: 'hearts', say: ['Prrrrr...', 'Furby blaženě vrní!'] },
+  { cmd: 882, icon: '🥰', label: 'Pochvala', color: 'btn-pink', eye: 'hearts', say: ['Nice good!', 'Furby spokojeně vrní!'] },
   { cmd: 864, icon: '💨', label: 'Říhnutí', color: 'btn-orange', eye: 'happy', say: ['Krkkk! Oups!', 'Pardon, to bylo po jídle!'] },
   { cmd: 865, icon: '💩', label: 'Prdnutí', color: 'btn-green', eye: 'happy', say: ['Pffft! Hee-hee!', 'Kdo to byl?!'] },
   { cmd: 867, icon: '🤧', label: 'Kýchnutí', color: 'btn-cyan', eye: 'dizzy', say: ['Hepčííík!', 'Na zdraví, Furby!'] },
+  { cmd: 887, icon: '😱', label: 'Leknutí', color: 'btn-orange', eye: 'dizzy', say: ['Ááááh!!', 'Furby se lekl!'] },
+  { cmd: 889, icon: '🥳', label: 'Ahh-tahoo!', color: 'btn-yellow', eye: 'happy', say: ['Ahh-tahoo!', 'Furby jásá!'] },
+  { cmd: 880, icon: '😒', label: 'Nelibost', color: 'btn-green', eye: 'normal', say: ['Booo!', 'Tohle se mu nelíbí!'] },
+  { cmd: 718, icon: '🥱', label: 'Zívnutí', color: 'btn-purple', eye: 'sleep', say: ['Ááááách...', 'Furby zívá!'] },
   { cmd: 862, icon: '😴', label: 'Spánek', color: 'btn-purple', eye: 'sleep', say: ['Way-loh... Zzz', 'Furby jde na chvilku spát.'] },
+  { cmd: 813, icon: '🎭', label: 'Osobnost?', color: 'btn-cyan', eye: 'normal', say: ['Kah-toh?', 'Ptám se Furbyho na osobnost (813)!'] },
   { cmd: 820, icon: '📡', label: 'Probudit', color: 'btn-green', eye: 'normal', say: ['Kah-toh!', 'Poslán signál Keep-Alive (820)!'] }
 ];
 
