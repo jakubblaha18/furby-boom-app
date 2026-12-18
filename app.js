@@ -328,6 +328,9 @@ function renderStats() {
 // ======================================================
 function switchRoom(roomId) {
   currentRoom = roomId;
+  stopPoopHold();
+  draggingFood = null;
+  dragMoved = false;
   comair.playSfx('pop');
   els.showerFx.classList.add('hidden');
   els.showerCurtain.classList.add('hidden');
@@ -882,6 +885,16 @@ window.addEventListener('pointerup', (e) => {
   }
 });
 
+function cancelFoodDrag() {
+  if (!draggingFood) return;
+  draggingFood = null;
+  dragMoved = false;
+  hideToolCursor();
+  els.furbyWrap.classList.remove('mouth-open');
+}
+window.addEventListener('pointercancel', cancelFoodDrag);
+window.addEventListener('blur', cancelFoodDrag);
+
 document.getElementById('foodCategories').addEventListener('click', (e) => {
   const pill = e.target.closest('.cat-pill');
   if (!pill) return;
@@ -966,29 +979,42 @@ function dropRandomPoop() {
 }
 
 const poopHoldBtn = document.getElementById('poopHoldBtn');
+let lastPoopStepAt = 0;
+
+function advancePoop(amount) {
+  if (toilet.step !== 1 || Date.now() - lastPoopStepAt < 350) {
+    stopPoopHold();
+    return;
+  }
+  toilet.poopProg = Math.min(100, toilet.poopProg + amount);
+  document.getElementById('barPoop').style.width = `${toilet.poopProg}%`;
+  if (toilet.poopProg >= 100) {
+    lastPoopStepAt = Date.now();
+    stopPoopHold();
+    toilet.step = 2;
+    toilet.wipeProg = 0;
+    const drop = dropRandomPoop();
+    comair.playSfx('yuck');
+    bounceFurby();
+    setEyes('happy', 2400);
+    spawnParticles(['💨', '😆', drop.emoji], 6);
+    say(`Pffft! ${drop.label}`, 'Teď vyber 🧻 Utřít a přejeď po Furbym!');
+    if (drop.bonus > 0) addXp(drop.bonus);
+    comair.sendCommand(865, 'Záchod / Prdnutí');
+    updateToiletUI();
+  }
+}
+
 function startPoopHold(e) {
   e.preventDefault();
   if (toilet.step !== 1) return;
+  stopPoopHold();
   els.furbyWrap.classList.add('shiver');
-  say('Hnnnng...!', 'Ještě chvilku drž tlačítko...');
-  toilet.holdInterval = setInterval(() => {
-    toilet.poopProg = Math.min(100, toilet.poopProg + 10);
-    document.getElementById('barPoop').style.width = `${toilet.poopProg}%`;
-    if (toilet.poopProg >= 100) {
-      stopPoopHold();
-      toilet.step = 2;
-      toilet.wipeProg = 0;
-      const drop = dropRandomPoop();
-      comair.playSfx('yuck');
-      bounceFurby();
-      setEyes('happy', 2400);
-      spawnParticles(['💨', '😆', drop.emoji], 6);
-      say(`Pffft! ${drop.label}`, 'Teď vyber 🧻 Utřít a přejeď po Furbym!');
-      if (drop.bonus > 0) addXp(drop.bonus);
-      comair.sendCommand(865, 'Záchod / Prdnutí');
-      updateToiletUI();
-    }
-  }, 140);
+  say('Hnnnng...!', 'Drž tlačítko nebo párkrát ťukni...');
+  // Advance immediately on tap so a cracked/glitchy touch screen never gets stuck
+  advancePoop(25);
+  if (toilet.step !== 1) return;
+  toilet.holdInterval = setInterval(() => advancePoop(10), 140);
 }
 function stopPoopHold() {
   if (toilet.holdInterval) {
@@ -998,8 +1024,10 @@ function stopPoopHold() {
   els.furbyWrap.classList.remove('shiver');
 }
 poopHoldBtn.addEventListener('pointerdown', startPoopHold);
+poopHoldBtn.addEventListener('pointerleave', stopPoopHold);
 window.addEventListener('pointerup', stopPoopHold);
 window.addEventListener('pointercancel', stopPoopHold);
+window.addEventListener('blur', stopPoopHold);
 
 document.getElementById('paperToolBtn').addEventListener('click', () => {
   if (toilet.step !== 2) return;
