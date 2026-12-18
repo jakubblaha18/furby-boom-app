@@ -28,10 +28,16 @@ const FREQ_MAP = {
   '2': 18614
 };
 
-const SYMBOL_DURATION_S = 0.016; // 16 ms steady tone per symbol (Hacksby / ComAir spec)
-const RAMP_DURATION_S = 0.004;   // 4 ms smooth frequency transition between symbols (20 ms total/symbol)
-const LEAD_FADE_S = 0.005;       // 5 ms smooth fade-in/fade-out at packet edges
-const PACKET_GAP_S = 0.500;      // 500 ms silence between packet 1 & packet 2
+const COMAIR_SAMPLE_RATE = 44100;
+const TOP_FREQ = COMAIR_SAMPLE_RATE / 2;
+const BASE_FREQ_LENGTH = 0.016;        // 16 ms hold length per symbol
+const XFADE_LENGTH = 0.004;            // 4 ms crossfade length between symbols
+const LEAD_SILENCE_GAP_LENGTH = 0.005; // 5 ms silence before/after full command
+const LEAD_LENGTH = 0.005;             // 5 ms ramp in/out of a packet
+const SILENCE_GAP_LENGTH = 0.5 - LEAD_LENGTH * 2; // 490 ms gap between packets
+const XFADE_VOLUME_SAMPLES = 220;
+const LEAD_XFADE_VOLUME_SAMPLES = COMAIR_SAMPLE_RATE * LEAD_LENGTH;
+const TWO_PI = 2 * Math.PI;
 
 function byteToQuad(byteVal) {
   // Prefix with binary '11' -> 8-bit number (192..255) -> 4 quaternary digits
@@ -39,20 +45,14 @@ function byteToQuad(byteVal) {
   return full.toString(4).padStart(4, '0');
 }
 
-function buildPacketSymbols(byteVal) {
-  const payload = byteToQuad(byteVal) + CHECKSUMS[byteVal] + '1032';
-  // Interleave framing tone 'X' around every quaternary symbol: X d0 X d1 ... X d11 X
-  const symbols = ['X'];
-  for (let i = 0; i < payload.length; i++) {
-    symbols.push(payload[i], 'X');
-  }
-  return symbols;
+function buildPacketDigits(byteVal) {
+  return byteToQuad(byteVal) + CHECKSUMS[byteVal] + '1032';
 }
 
 class FurbyComAir {
   constructor() {
     this.ctx = null;
-    this.volume = 0.9;
+    this.volume = 1.0;
     this.sfxEnabled = true;
     this.audibleConfirm = false;
     this.isTransmitting = false;
@@ -67,80 +67,81 @@ class FurbyComAir {
   ensureContext() {
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      this.ctx = new AudioCtx();
+      try {
+        this.ctx = new AudioCtx({ sampleRate: COMAIR_SAMPLE_RATE });
+      } catch (_) {
+        this.ctx = new AudioCtx();
+      }
     }
     if (this.ctx.state === 'suspended') {
-      this.ctx.resume();
+      this.ctx.resume().catch(() => {});
     }
     return this.ctx;
   }
 
   /**
-   * Generates a phase-continuous Float32Array AudioBuffer for a 10-bit Furby command (0..1023)
+   * Generates a 44.1 kHz AudioBuffer using the exact Hacksby / Furby's Playroom ComAir PCM synth.
    */
   synthesizeCommandBuffer(command) {
     const cmd = Math.max(0, Math.min(1023, Math.floor(command)));
     const ctx = this.ensureContext();
-    const sr = ctx.sampleRate;
 
-    const p1Symbols = buildPacketSymbols(cmd >> 5);
-    const p2Symbols = buildPacketSymbols((cmd & 31) + 32);
+    const p1Digits = buildPacketDigits(cmd >> 5);
+    const p2Digits = buildPacketDigits((cmd & 31) + 32);
 
-    const symSamples = Math.round(SYMBOL_DURATION_S * sr);
-    const rampSamples = Math.round(RAMP_DURATION_S * sr);
-    const leadFadeSamples = Math.round(LEAD_FADE_S * sr);
-    const gapSamples = Math.round(PACKET_GAP_S * sr);
-    const padSamples = Math.round(0.02 * sr);
+    const out = [];
+    const pushSilence = (lengthSeconds) => {
+      const n = Math.round(lengthSeconds * COMAIR_SAMPLE_RATE);
+      for (let i = 0; i < n; i++) out.push(0);
+    };
 
-    const packetSampleCount = (count) => count * symSamples + Math.max(0, count - 1) * rampSamples;
-    const p1Len = packetSampleCount(p1Symbols.length);
-    const p2Len = packetSampleCount(p2Symbols.length);
-    const totalSamples = padSamples + p1Len + gapSamples + p2Len + padSamples;
+    const pushSine = (hz1, hz2raw, lengthSeconds, fadeInSamples, fadeOutSamples) => {
+      const hz2 = (hz1 + hz2raw) / 2;
+      const lengthSamples = Math.round(lengthSeconds * COMAIR_SAMPLE_RATE);
 
-    const buffer = ctx.createBuffer(1, totalSamples, sr);
-    const data = buffer.getChannelData(0);
+      for (let pos = 0; pos < lengthSamples; pos++) {
+        const time = pos / COMAIR_SAMPLE_RATE;
+        const hz = (pos / (lengthSamples - 1)) * (hz2 - hz1) + hz1;
+        const phase = TWO_PI * time * hz;
 
-    const writePacket = (symbols, startOffset) => {
-      let phase = 0;
-      let pos = startOffset;
-
-      const writeSegment = (freqStart, freqEnd, numSamples, fadeMode = 'none') => {
-        for (let i = 0; i < numSamples; i++) {
-          const t = numSamples > 1 ? i / (numSamples - 1) : 0;
-          const freq = freqStart === freqEnd
-            ? freqStart
-            : freqStart + (freqEnd - freqStart) * (0.5 - 0.5 * Math.cos(Math.PI * t));
-
-          phase += (2 * Math.PI * freq) / sr;
-          if (phase > 2 * Math.PI) phase -= 2 * Math.PI;
-
-          let env = 1.0;
-          if (fadeMode === 'in' && i < leadFadeSamples) {
-            env = 0.5 - 0.5 * Math.cos((Math.PI * i) / leadFadeSamples);
-          } else if (fadeMode === 'out' && i >= numSamples - leadFadeSamples) {
-            const rem = numSamples - 1 - i;
-            env = 0.5 - 0.5 * Math.cos((Math.PI * rem) / leadFadeSamples);
-          }
-
-          data[pos++] = Math.sin(phase) * env * this.volume;
+        let vol = this.volume;
+        if (fadeInSamples > 0 && pos < fadeInSamples) {
+          vol *= pos / (fadeInSamples + 1);
         }
-      };
-
-      for (let sIdx = 0; sIdx < symbols.length; sIdx++) {
-        const curFreq = FREQ_MAP[symbols[sIdx]];
-        const fadeMode = sIdx === 0 ? 'in' : (sIdx === symbols.length - 1 ? 'out' : 'none');
-        writeSegment(curFreq, curFreq, symSamples, fadeMode);
-
-        if (sIdx < symbols.length - 1) {
-          const nextFreq = FREQ_MAP[symbols[sIdx + 1]];
-          writeSegment(curFreq, nextFreq, rampSamples, 'none');
+        if (fadeOutSamples > 0 && lengthSamples - 1 - pos < fadeOutSamples) {
+          vol *= (lengthSamples - 1 - pos) / (fadeOutSamples + 1);
         }
+
+        out.push(Math.sin(phase) * vol);
       }
     };
 
-    writePacket(p1Symbols, padSamples);
-    writePacket(p2Symbols, padSamples + p1Len + gapSamples);
+    const pushPacket = (digits) => {
+      const symbols = ['', ...digits.split(''), ''].join('X');
+      const chars = symbols.split('');
+      const maxIdx = chars.length - 1;
 
+      pushSine(TOP_FREQ, FREQ_MAP[chars[0]], LEAD_LENGTH, LEAD_XFADE_VOLUME_SAMPLES, XFADE_VOLUME_SAMPLES);
+
+      for (let i = 0; i <= maxIdx; i++) {
+        const f = FREQ_MAP[chars[i]];
+        pushSine(f, f, BASE_FREQ_LENGTH, XFADE_VOLUME_SAMPLES, XFADE_VOLUME_SAMPLES);
+        if (i < maxIdx) {
+          pushSine(f, FREQ_MAP[chars[i + 1]], XFADE_LENGTH, XFADE_VOLUME_SAMPLES, XFADE_VOLUME_SAMPLES);
+        }
+      }
+
+      pushSine(FREQ_MAP[chars[maxIdx]], TOP_FREQ, LEAD_LENGTH, XFADE_VOLUME_SAMPLES, LEAD_XFADE_VOLUME_SAMPLES);
+    };
+
+    pushSilence(LEAD_SILENCE_GAP_LENGTH);
+    pushPacket(p1Digits);
+    pushSilence(SILENCE_GAP_LENGTH);
+    pushPacket(p2Digits);
+    pushSilence(LEAD_SILENCE_GAP_LENGTH);
+
+    const buffer = ctx.createBuffer(1, out.length, COMAIR_SAMPLE_RATE);
+    buffer.getChannelData(0).set(out);
     return buffer;
   }
 
