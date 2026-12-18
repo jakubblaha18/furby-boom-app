@@ -1,0 +1,8 @@
+{
+  "appId": "com.jakubblaha.furbyboom",
+  "appName": "Furby Boom!",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}

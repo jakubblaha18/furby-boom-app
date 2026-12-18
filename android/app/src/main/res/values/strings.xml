@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Furby Boom!</string>
+    <string name="title_activity_main">Furby Boom!</string>
+    <string name="package_name">com.jakubblaha.furbyboom</string>
+    <string name="custom_url_scheme">com.jakubblaha.furbyboom</string>
+</resources>

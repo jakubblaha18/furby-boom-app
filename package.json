@@ -1,0 +1,16 @@
+{
+  "name": "furby-boom-app",
+  "version": "1.0.0",
+  "description": "Furby Boom! & Furby 2012 Companion App",
+  "scripts": {
+    "build:web": "node -e \"const fs=require('fs'),p=require('path');fs.rmSync('www',{recursive:true,force:true});fs.mkdirSync('www',{recursive:true});for(const f of ['index.html','app.js','comair.js','styles.css','manifest.json','sw.js','icon.svg']){if(fs.existsSync(f))fs.copyFileSync(f,p.join('www',f));}fs.cpSync('assets','www/assets',{recursive:true});\"",
+    "cap:sync": "npm run build:web && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/cli": "^6.2.0"
+  }
+}
