@@ -2183,7 +2183,6 @@ resetXray();
 (() => {
   const overlay = document.getElementById('introOverlay');
   const video = document.getElementById('introVideo');
-  const skipBtn = document.getElementById('skipIntroBtn');
   const unmuteBtn = document.getElementById('unmuteIntroBtn');
   if (!overlay || !video) return;
 
@@ -2217,7 +2216,6 @@ resetXray();
 
   video.addEventListener('ended', finishIntro);
   video.addEventListener('error', finishIntro);
-  if (skipBtn) skipBtn.addEventListener('click', (e) => { e.stopPropagation(); finishIntro(); });
   if (unmuteBtn) unmuteBtn.addEventListener('click', (e) => { e.stopPropagation(); unmuteIntro(); });
   overlay.addEventListener('click', () => {
     comair.ensureContext();

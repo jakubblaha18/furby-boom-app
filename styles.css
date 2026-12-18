@@ -2171,24 +2171,3 @@ hr {
   cursor: pointer;
   animation: recPulse 1.4s infinite;
 }
-
-.intro-skip-btn {
-  position: absolute;
-  right: 16px;
-  bottom: max(18px, env(safe-area-inset-bottom));
-  background: rgba(30, 16, 51, 0.72);
-  color: #fff;
-  border: 2.5px solid rgba(255, 255, 255, 0.55);
-  border-radius: 999px;
-  padding: 7px 14px;
-  font-family: inherit;
-  font-weight: 800;
-  font-size: 0.82rem;
-  backdrop-filter: blur(6px);
-  cursor: pointer;
-  transition: transform 0.12s, background 0.15s;
-}
-
-.intro-skip-btn:active {
-  transform: scale(0.95);
-}
