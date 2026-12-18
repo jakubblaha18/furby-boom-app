@@ -30,7 +30,7 @@ const FOODS = [
   { id: 'apple', emoji: '🍎', name: 'Jablko', cat: 'fresh', cmd: 350, tasty: true, hunger: 13, furbish: 'Zdravé křupnutí!' },
   { id: 'banana', emoji: '🍌', name: 'Banán', cat: 'fresh', cmd: 352, tasty: true, hunger: 14, furbish: 'Banánový ráj!' },
   { id: 'carrot', emoji: '🥕', name: 'Mrkev', cat: 'fresh', cmd: 350, tasty: true, hunger: 12, furbish: 'Křup! Pro oči!' },
-  { id: 'juice', emoji: '🧃', name: 'Džusík', cat: 'fresh', cmd: 400, tasty: true, hunger: 12, furbish: 'Áááh, osvěžení!' },
+  { id: 'juice', emoji: '🧃', name: 'Džusík', cat: 'fresh', cmd: 355, tasty: true, hunger: 12, furbish: 'Áááh, osvěžení!' },
 
   { id: 'sock', emoji: '🧦', name: 'Ponožka', cat: 'crazy', cmd: 416, tasty: false, hunger: 5, furbish: 'Bleee! Smradlavá ponožka!' },
   { id: 'chili', emoji: '🌶️', name: 'Chilli', cat: 'crazy', cmd: 416, tasty: false, hunger: 6, furbish: 'ÁÁÁ! Hoří mi zobák!' },
@@ -550,7 +550,7 @@ function processBathRub(relX, relY) {
       comair.playSfx('spray');
       setEyes('happy', 1500);
       say('Šmrdly-šmrdly! 🪥', 'Čistíš mi krásně zoubky a zobáček!');
-      sendCmdThrottled(400, 'Čištění zubů', 2800);
+      sendCmdThrottled(882, 'Čištění zubů', 2800);
 
       if (bath.teeth >= 100) {
         state.clean = clampStat(state.clean + 15);
@@ -1025,7 +1025,7 @@ document.getElementById('flushBtn').addEventListener('click', () => {
   toilet.sprayProg = 0;
   toilet.tool = 'spray';
   say('Šššš! Spláchnuto!', 'Ještě nastříkej ✨ Sprejem kolem Furbyho!');
-  comair.sendCommand(400, 'Spláchnutí');
+  comair.sendCommand(863, 'Spláchnutí');
   updateToiletUI();
 });
 
