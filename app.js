@@ -2220,7 +2220,9 @@ resetXray();
   if (skipBtn) skipBtn.addEventListener('click', (e) => { e.stopPropagation(); finishIntro(); });
   if (unmuteBtn) unmuteBtn.addEventListener('click', (e) => { e.stopPropagation(); unmuteIntro(); });
   overlay.addEventListener('click', () => {
-    if (video.muted) unmuteIntro();
+    comair.ensureContext();
+    comair.playSfx('pop');
+    finishIntro();
   });
 
   // Safety fallback in case autoplay is blocked or video stalls
