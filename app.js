@@ -2184,6 +2184,7 @@ resetXray();
   const overlay = document.getElementById('introOverlay');
   const video = document.getElementById('introVideo');
   const skipBtn = document.getElementById('skipIntroBtn');
+  const unmuteBtn = document.getElementById('unmuteIntroBtn');
   if (!overlay || !video) return;
 
   let finished = false;
@@ -2200,6 +2201,11 @@ resetXray();
     }, 820);
   }
 
+  function unmuteIntro() {
+    video.muted = false;
+    if (unmuteBtn) unmuteBtn.classList.add('hidden');
+  }
+
   // Start cross-dissolving slightly before the last frame so there is zero freeze/jump
   video.addEventListener('timeupdate', () => {
     if (video.duration && Number.isFinite(video.duration)) {
@@ -2211,12 +2217,26 @@ resetXray();
 
   video.addEventListener('ended', finishIntro);
   video.addEventListener('error', finishIntro);
-  if (skipBtn) skipBtn.addEventListener('click', finishIntro);
+  if (skipBtn) skipBtn.addEventListener('click', (e) => { e.stopPropagation(); finishIntro(); });
+  if (unmuteBtn) unmuteBtn.addEventListener('click', (e) => { e.stopPropagation(); unmuteIntro(); });
+  overlay.addEventListener('click', () => {
+    if (video.muted) unmuteIntro();
+  });
 
   // Safety fallback in case autoplay is blocked or video stalls
-  fallbackTimer = setTimeout(finishIntro, 12000);
+  fallbackTimer = setTimeout(finishIntro, 15000);
+
+  // Try playing with sound first; if browser blocks unmuted autoplay, play muted + show unmute pill
+  video.muted = false;
   const p = video.play();
   if (p && typeof p.catch === 'function') {
-    p.catch(() => finishIntro());
+    p.catch(() => {
+      video.muted = true;
+      if (unmuteBtn) unmuteBtn.classList.remove('hidden');
+      const p2 = video.play();
+      if (p2 && typeof p2.catch === 'function') {
+        p2.catch(() => finishIntro());
+      }
+    });
   }
 })();
