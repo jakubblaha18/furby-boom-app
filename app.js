@@ -646,7 +646,7 @@ function processBathRub(relX, relY) {
     } else if (temp > 75) {
       setEyes('dizzy', 1400);
       say('Auvajs! Horká!', 'Pálí to! Uber teplotu vody!');
-      sendCmdThrottled(416, 'Horká voda', 3000);
+      sendCmdThrottled(887, 'Horká voda', 3000);
     } else {
       els.furbyWrap.classList.remove('shiver');
       setEyes('happy', 1500);
