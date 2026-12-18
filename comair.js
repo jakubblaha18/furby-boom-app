@@ -28,8 +28,9 @@ const FREQ_MAP = {
   '2': 18614
 };
 
-const SYMBOL_DURATION_S = 0.016; // 16 ms per symbol
-const RAMP_DURATION_S = 0.004;   // 4 ms smooth crossfade
+const SYMBOL_DURATION_S = 0.016; // 16 ms steady tone per symbol (Hacksby / ComAir spec)
+const RAMP_DURATION_S = 0.004;   // 4 ms smooth frequency transition between symbols (20 ms total/symbol)
+const LEAD_FADE_S = 0.005;       // 5 ms smooth fade-in/fade-out at packet edges
 const PACKET_GAP_S = 0.500;      // 500 ms silence between packet 1 & packet 2
 
 function byteToQuad(byteVal) {
@@ -59,6 +60,8 @@ class FurbyComAir {
     this.keepAliveTimer = null;
     this.keepAliveActive = false;
     this.onTransmitStateChange = null;
+    this.sfxBusyUntil = 0;
+    this.pendingSfx = [];
   }
 
   ensureContext() {
@@ -85,11 +88,13 @@ class FurbyComAir {
 
     const symSamples = Math.round(SYMBOL_DURATION_S * sr);
     const rampSamples = Math.round(RAMP_DURATION_S * sr);
+    const leadFadeSamples = Math.round(LEAD_FADE_S * sr);
     const gapSamples = Math.round(PACKET_GAP_S * sr);
     const padSamples = Math.round(0.02 * sr);
 
-    const p1Len = p1Symbols.length * symSamples;
-    const p2Len = p2Symbols.length * symSamples;
+    const packetSampleCount = (count) => count * symSamples + Math.max(0, count - 1) * rampSamples;
+    const p1Len = packetSampleCount(p1Symbols.length);
+    const p2Len = packetSampleCount(p2Symbols.length);
     const totalSamples = padSamples + p1Len + gapSamples + p2Len + padSamples;
 
     const buffer = ctx.createBuffer(1, totalSamples, sr);
@@ -97,34 +102,39 @@ class FurbyComAir {
 
     const writePacket = (symbols, startOffset) => {
       let phase = 0;
-      let prevFreq = FREQ_MAP[symbols[0]];
+      let pos = startOffset;
 
-      for (let sIdx = 0; sIdx < symbols.length; sIdx++) {
-        const targetFreq = FREQ_MAP[symbols[sIdx]];
-        const basePos = startOffset + sIdx * symSamples;
-
-        for (let i = 0; i < symSamples; i++) {
-          let freq = targetFreq;
-          if (i < rampSamples && sIdx > 0) {
-            const t = i / rampSamples;
-            freq = prevFreq + (targetFreq - prevFreq) * (0.5 - 0.5 * Math.cos(Math.PI * t));
-          }
+      const writeSegment = (freqStart, freqEnd, numSamples, fadeMode = 'none') => {
+        for (let i = 0; i < numSamples; i++) {
+          const t = numSamples > 1 ? i / (numSamples - 1) : 0;
+          const freq = freqStart === freqEnd
+            ? freqStart
+            : freqStart + (freqEnd - freqStart) * (0.5 - 0.5 * Math.cos(Math.PI * t));
 
           phase += (2 * Math.PI * freq) / sr;
           if (phase > 2 * Math.PI) phase -= 2 * Math.PI;
 
-          // Fade in on very first symbol, fade out on very last symbol
           let env = 1.0;
-          if (sIdx === 0 && i < rampSamples) {
-            env = 0.5 - 0.5 * Math.cos((Math.PI * i) / rampSamples);
-          } else if (sIdx === symbols.length - 1 && i >= symSamples - rampSamples) {
-            const rem = symSamples - 1 - i;
-            env = 0.5 - 0.5 * Math.cos((Math.PI * rem) / rampSamples);
+          if (fadeMode === 'in' && i < leadFadeSamples) {
+            env = 0.5 - 0.5 * Math.cos((Math.PI * i) / leadFadeSamples);
+          } else if (fadeMode === 'out' && i >= numSamples - leadFadeSamples) {
+            const rem = numSamples - 1 - i;
+            env = 0.5 - 0.5 * Math.cos((Math.PI * rem) / leadFadeSamples);
           }
 
-          data[basePos + i] = Math.sin(phase) * env * this.volume;
+          data[pos++] = Math.sin(phase) * env * this.volume;
         }
-        prevFreq = targetFreq;
+      };
+
+      for (let sIdx = 0; sIdx < symbols.length; sIdx++) {
+        const curFreq = FREQ_MAP[symbols[sIdx]];
+        const fadeMode = sIdx === 0 ? 'in' : (sIdx === symbols.length - 1 ? 'out' : 'none');
+        writeSegment(curFreq, curFreq, symSamples, fadeMode);
+
+        if (sIdx < symbols.length - 1) {
+          const nextFreq = FREQ_MAP[symbols[sIdx + 1]];
+          writeSegment(curFreq, nextFreq, rampSamples, 'none');
+        }
       }
     };
 
@@ -150,6 +160,10 @@ class FurbyComAir {
     if (this.queue.length === 0) {
       this.isTransmitting = false;
       if (this.onTransmitStateChange) this.onTransmitStateChange(false, null);
+      if (this.pendingSfx.length > 0) {
+        const queued = this.pendingSfx.splice(0);
+        queued.forEach((t) => this.playSfx(t));
+      }
       return;
     }
 
@@ -161,19 +175,29 @@ class FurbyComAir {
 
     try {
       const ctx = this.ensureContext();
+      if (ctx.state === 'suspended') {
+        await ctx.resume();
+      }
+
+      // Let any active audible SFX finish (+60 ms for mobile speaker AGC to settle) before transmitting ultrasonic ComAir
+      const waitSfxMs = Math.max(0, (this.sfxBusyUntil - ctx.currentTime) * 1000 + 60);
+      if (this.sfxBusyUntil > ctx.currentTime && waitSfxMs > 0) {
+        await new Promise((r) => setTimeout(r, Math.min(waitSfxMs, 900)));
+      }
+
       const buffer = this.synthesizeCommandBuffer(item.command);
       const source = ctx.createBufferSource();
       source.buffer = buffer;
       source.connect(ctx.destination);
 
-      if (this.audibleConfirm) {
-        this.playSfx('ping');
-      }
-
       await new Promise((done) => {
         source.onended = done;
         source.start();
       });
+
+      if (this.audibleConfirm) {
+        this._playSfxNow('ping');
+      }
     } catch (err) {
       console.error('ComAir transmit error:', err);
     }
@@ -212,11 +236,21 @@ class FurbyComAir {
    */
   playSfx(type) {
     if (!this.sfxEnabled) return;
+    if (this.isTransmitting) {
+      if (this.pendingSfx.length < 3) this.pendingSfx.push(type);
+      return;
+    }
+    this._playSfxNow(type);
+  }
+
+  _playSfxNow(type) {
+    if (!this.sfxEnabled) return;
     try {
       const ctx = this.ensureContext();
       const now = ctx.currentTime;
 
       const tone = (freqStart, freqEnd, dur, wave = 'sine', gainVal = 0.16, delay = 0) => {
+        this.sfxBusyUntil = Math.max(this.sfxBusyUntil, now + delay + dur + 0.03);
         const osc = ctx.createOscillator();
         const g = ctx.createGain();
         osc.type = wave;
